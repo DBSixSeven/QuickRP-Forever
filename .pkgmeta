@@ -11,6 +11,8 @@ ignore:
   - .luarc.json
   - .pkgmeta
   - AGENTS.md
+  - README.md
+  - tools
   - sync.ps1
   - "*.ps1"
   - "*.zip"
