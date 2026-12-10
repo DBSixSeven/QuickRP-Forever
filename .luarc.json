@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.1",
+  "workspace.ignoreDir": [
+    "QuickRPForever/Libs"
+  ],
+  "workspace.checkThirdParty": false,
+  "diagnostics.globals": [
+    "QuickRPForeverDB"
+  ],
+  "diagnostics.disable": [
+    "lowercase-global"
+  ]
+}

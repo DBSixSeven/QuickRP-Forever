@@ -1,10 +1,23 @@
-## Interface: 16001
+## Interface: 16001, 120200
 ## Title: QuickRP Forever
 ## Notes: Lightweight addon for custom roleplay emotes and chat messages in WoW: Forever.
+## Notes-deDE: Leichtgewichtiges Addon fuer eigene Rollenspiel-Emotes und Chatnachrichten in WoW: Forever.
+## Notes-esES: Addon ligero para emotes y mensajes de rol personalizados en WoW: Forever.
+## Notes-esMX: Addon ligero para emotes y mensajes de rol personalizados en WoW: Forever.
+## Notes-frFR: Addon leger pour les emotes et messages de jeu de role personnalises dans WoW : Forever.
+## Notes-itIT: Addon leggero per emote e messaggi di gioco di ruolo personalizzati in WoW: Forever.
+## Notes-koKR: WoW: Forever에서 나만의 롤플레이 감정 표현과 메시지를 간편하게 사용하는 애드온입니다.
+## Notes-ptBR: Addon leve para emotes e mensagens de roleplay personalizados no WoW: Forever.
+## Notes-ruRU: Легкий аддон для пользовательских ролевых эмоций и сообщений в WoW: Forever.
+## Notes-zhCN: 适用于 WoW: Forever 的轻量级自定义角色扮演表情与台词插件。
+## Notes-zhTW: 適用於 WoW: Forever 的輕量級自訂角色扮演表情與台詞插件。
 ## Author: Caradon Majore
-## Version: 1.2
-## IconTexture: Interface\AddOns\QuickRPForever\qrpf
+## Version: 1.1.2
+## IconTexture: Interface\AddOns\QuickRPForever\Media\Icons\qrpf
 ## SavedVariables: QuickRPForeverDB
+## OptionalDeps: totalRP3, totalRP3_Extended, OPie, Listener, DaylightUI, DaylightUI_Skins, ElvUI, Tukui
+## X-Curse-Project-ID: 1800914
+## X-Wago-ID: EGPa93N1
 ## Category-enUS: Roleplay
 ## Category-deDE: Rollenspiel
 ## Category-esES: Juego de rol
@@ -17,4 +30,40 @@
 ## Category-zhCN: 角色扮演
 ## Category-zhTW: 角色扮演
 
-QuickRPForever.lua
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+Libs\LibSharedMedia-3.0\lib.xml
+Libs\AceDB-3.0\AceDB-3.0.xml
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\lib.xml
+Libs\LibDeflate\lib.xml
+
+Locales\LocaleCore.lua
+Locales\enUS.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\esMX.lua
+Locales\frFR.lua
+Locales\itIT.lua
+Locales\koKR.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+
+Config.lua
+Integrations\TRP3.lua
+Integrations\TRP3Extended.lua
+ExamplePack.lua
+Theme.lua
+Modules\Skins.lua
+QuickWindow.lua
+Modules\DisplayWindow.lua
+Modules\DisplayFlyout.lua
+Modules\DisplayOPie.lua
+ImportExport.lua
+MainWindow.lua
+Modules\GuildAutoRP.lua
+Modules\Tour.lua
+Options.lua
+Init.lua

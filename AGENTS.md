@@ -1,0 +1,35 @@
+# QuickRP Forever - Project Rules & Conventions
+
+## 1. Repository & Testing Deployment
+- **Source of Truth**: Edit addon files only inside `QuickRPForever\` in this repository (`C:\Users\dalab\Projects\quickrpforever\QuickRPForever`). Never edit files directly in the WoW AddOns folder.
+- **Testing Folder**: `E:\Games\World of Warcraft\_forever_\Interface\AddOns\QuickRPForever`
+- **Deploy After Edits**: After making changes, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\sync.ps1` from the repository root to mirror only the addon files into the WoW testing folder.
+- **Git**: Do not commit or push to remote unless explicitly asked by the user.
+
+## 2. Versioning & `.toc` (`QuickRPForever/QuickRPForever.toc`)
+- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.1.2`).
+  - Bump `MINOR` (`0.12.x`) for small fixes, UI adjustments, or minor cleanups.
+  - Bump `MODERATE` (`0.x.0`) for new features or notable enhancements.
+  - Bump `MAJOR` (`x.0.0`) only for major releases or breaking overhauls.
+- **Changelog**: Every version bump must also add a corresponding entry to `QuickRPForever/CHANGELOG.md` (suitable for CurseForge release notes).
+- **Supported Clients (`## Interface:`)**: Keep `16001, 120200` (Forever 1.60.1, Retail 12.2.0).
+
+## 3. Forever & Retail Compatibility
+- **Chat Sending**: Always use `(C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage` rather than calling global `SendChatMessage` directly.
+- **Blizzard Options**: Use modern `Settings.RegisterCanvasLayoutCategory` / `Settings.OpenToCategory` (guarded against `InCombatLockdown()` and wrapped in `pcall`) instead of legacy `InterfaceOptions_*`.
+- **Modern AddOn & Guild APIs**: Use `C_AddOns.IsAddOnLoaded` and `C_GuildInfo.GuildRoster` instead of removed legacy globals (`IsAddOnLoaded`, `GuildRoster`, `SetMinResize`/`SetMaxResize`).
+- **Retail 12.x Secret Values**: Guard unit, chat, and guild roster values against `issecretvalue` (`issecretvalue and issecretvalue(v)`) before string operations or boolean tests.
+- **UI Templates & Libs**: Use `UICheckButtonTemplate` (not removed `InterfaceOptionsCheckButtonTemplate`), keep the `pcall(CreateFrame, ..., "BackdropTemplate, ...")` wrapper in `Theme.lua`, and preserve the `C_UIFileAsset` guard in `LibSharedMedia-3.0.lua` for Forever.
+
+## 4. Localization (`QuickRPForever/Locales/`)
+- All 11 official WoW client locales are supported (`enUS`, `deDE`, `esES`, `esMX`, `frFR`, `itIT`, `koKR`, `ptBR`, `ruRU`, `zhCN`, `zhTW`), all LTR.
+- Every `L.<KEY>` referenced in Lua code must be defined in all 11 locale files.
+- UI buttons and banners must dynamically size or wrap text (e.g., `GetLineContentWidth()`, `MeasureButtonTextWidth()`, wrapped `tokenBanner`) so longer translations do not clip or overflow the window.
+
+## 5. Libraries & Data Formats (`QuickRPForever/Libs/`)
+- Embedded libraries: `LibStub`, `CallbackHandler-1.0`, `AceDB-3.0`, `LibDataBroker-1.1`, `LibDBIcon-1.0`, `LibDeflate`, `LibSharedMedia-3.0` (documented in `Libs\LICENSE.txt`).
+- **Profiles**: Uses `AceDB-3.0` (`QuickRPForeverDB`) with automatic per-character profiles, quick switching in the main window header, and full profile management in Blizzard Options.
+- **Import/Export**: Encode compact share codes as `!QRPF:2:...` using `LibDeflate`, while preserving `!QRPF:1:...` decoding for backward compatibility.
+
+## 6. Guided Tour & Onboarding (`QuickRPForever/Modules/Tour.lua`)
+- Every new feature that introduces new buttons, UI controls, or user interactions must be incorporated into the Guided Tour (updating relevant steps or adding new steps in `Modules/Tour.lua`, plus localized strings in all 11 files under `Locales/`).

@@ -1,0 +1,16 @@
+package-as: QuickRPForever
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - .git
+  - .github
+  - .gitignore
+  - .luarc.json
+  - .pkgmeta
+  - AGENTS.md
+  - sync.ps1
+  - "*.ps1"
+  - "*.zip"
