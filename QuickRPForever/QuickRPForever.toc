@@ -17,7 +17,7 @@
 ## SavedVariables: QuickRPForeverDB
 ## OptionalDeps: totalRP3, totalRP3_Extended, OPie, Listener, DaylightUI, DaylightUI_Skins, ElvUI, Tukui
 ## X-Curse-Project-ID: 1800914
-## X-Wago-ID: EGPa93N1
+## X-Wago-ID: kNMPJQGz
 ## Category-enUS: Roleplay
 ## Category-deDE: Rollenspiel
 ## Category-esES: Juego de rol
