@@ -736,6 +736,7 @@ function NS.RefreshMainWindow()
         seqModeBtn:SetText(isSeq and L.BTN_MODE_SEQ or L.BTN_MODE_RND)
 
         local nextIdx = 1
+        local nextChainIdx, chainRootNum, chainSubNum, chainTotal = nil, nil, nil, nil
         if isSeq then
             resetSeqBtn:Show()
             nextIdx = ((currentItem.lastIndex or 0) % math.max(1, count)) + 1
@@ -743,15 +744,33 @@ function NS.RefreshMainWindow()
             seqStatusLabel:Show()
             playNextBtn:SetText(string.format(L.PLAY_STEP_FMT, nextIdx))
         else
-            resetSeqBtn:Hide()
-            seqStatusLabel:SetText(L.RANDOM_ORDER)
-            seqStatusLabel:Show()
-            playNextBtn:SetText(L.BTN_PLAY_RANDOM)
+            nextChainIdx, chainRootNum, chainSubNum, chainTotal = NS.GetNextChainInfo(currentItem)
+            if nextChainIdx then
+                resetSeqBtn:Show()
+                seqStatusLabel:SetText(string.format(L.CHAIN_NEXT_FMT, chainRootNum, chainSubNum, chainRootNum, chainTotal))
+                seqStatusLabel:Show()
+                playNextBtn:SetText(string.format(L.PLAY_CHAIN_FMT, chainRootNum, chainSubNum))
+            else
+                resetSeqBtn:Hide()
+                seqStatusLabel:SetText(L.RANDOM_ORDER)
+                seqStatusLabel:Show()
+                playNextBtn:SetText(L.BTN_PLAY_RANDOM)
+            end
         end
 
         local cardW = GetLineContentWidth()
         local cy = -2
+        local curRootNum = 0
+        local curSubNum = 0
         for i, entry in ipairs(currentItem.texts) do
+            local isFollowup = (i > 1 and entry.isFollowup == true)
+            if not isFollowup then
+                curRootNum = curRootNum + 1
+                curSubNum = 0
+            else
+                curSubNum = curSubNum + 1
+            end
+
             local card = cardPool[i]
             if not card then
                 card = NS.CreateThemedFrame("Frame", nil, lineChild)
@@ -805,9 +824,14 @@ function NS.RefreshMainWindow()
                 NS.SetFrameTooltip(upBtn, L.MOVE_UP, L.MOVE_UP_TIP)
                 card.upBtn = upBtn
 
+                local chainBtn = NS.CreateTrp3Button(card, "->", false, "GameFontNormalSmall")
+                chainBtn:SetSize(24, 24)
+                chainBtn:SetPoint("RIGHT", upBtn, "LEFT", -3, 0)
+                card.chainBtn = chainBtn
+
                 local editBox = NS.CreateThemedFrame("EditBox", nil, card, "InputBoxTemplate")
                 editBox:SetPoint("TOPLEFT", headerLabel, "BOTTOMLEFT", 0, -2)
-                editBox:SetPoint("RIGHT", upBtn, "LEFT", -6, 0)
+                editBox:SetPoint("RIGHT", chainBtn, "LEFT", -6, 0)
                 editBox:SetHeight(20)
                 editBox:SetAutoFocus(false)
                 editBox:SetFontObject("ChatFontNormal")
@@ -855,10 +879,20 @@ function NS.RefreshMainWindow()
                     self:ClearFocus()
                 end)
 
+                chainBtn:SetScript("OnClick", function()
+                    local grp, e, idx = card._item, card._entry, card._index
+                    if grp and e and idx and idx > 1 then
+                        e.isFollowup = not e.isFollowup
+                        if NS.ResetGroupProgress then NS.ResetGroupProgress(grp) end
+                        NS.RefreshMainWindow()
+                    end
+                end)
                 upBtn:SetScript("OnClick", function()
                     local grp, idx = card._item, card._index
                     if grp and idx and idx > 1 then
                         grp.texts[idx], grp.texts[idx - 1] = grp.texts[idx - 1], grp.texts[idx]
+                        if grp.texts[1] then grp.texts[1].isFollowup = nil end
+                        if NS.ResetGroupProgress then NS.ResetGroupProgress(grp) end
                         NS.RefreshMainWindow()
                     end
                 end)
@@ -866,6 +900,8 @@ function NS.RefreshMainWindow()
                     local grp, idx = card._item, card._index
                     if grp and idx and idx < #grp.texts then
                         grp.texts[idx], grp.texts[idx + 1] = grp.texts[idx + 1], grp.texts[idx]
+                        if grp.texts[1] then grp.texts[1].isFollowup = nil end
+                        if NS.ResetGroupProgress then NS.ResetGroupProgress(grp) end
                         NS.RefreshMainWindow()
                     end
                 end)
@@ -879,14 +915,34 @@ function NS.RefreshMainWindow()
                 delBtn:SetScript("OnClick", function()
                     if card._item and card._index then
                         table.remove(card._item.texts, card._index)
+                        if card._item.texts[1] then card._item.texts[1].isFollowup = nil end
+                        if NS.ResetGroupProgress then NS.ResetGroupProgress(card._item) end
                         NS.RefreshMainWindow()
                     end
                 end)
 
                 cardPool[i] = card
             end
-            card:SetWidth(cardW)
-            card:SetPoint("TOPLEFT", lineChild, "TOPLEFT", 0, cy)
+
+            local indentX = isFollowup and 18 or 0
+            card:SetWidth(math.max(180, cardW - indentX))
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", lineChild, "TOPLEFT", indentX, cy)
+
+            if i == 1 then
+                card.chainBtn:Hide()
+                card.editBox:SetPoint("RIGHT", card.upBtn, "LEFT", -6, 0)
+            else
+                card.chainBtn:Show()
+                card.editBox:SetPoint("RIGHT", card.chainBtn, "LEFT", -6, 0)
+                if isFollowup then
+                    card.chainBtn:SetText("|cffffd100<-|r")
+                    NS.SetFrameTooltip(card.chainBtn, L.CHAIN_OUTDENT_TITLE, L.CHAIN_OUTDENT_TIP)
+                else
+                    card.chainBtn:SetText("|cffaaaaaa->|r")
+                    NS.SetFrameTooltip(card.chainBtn, L.CHAIN_INDENT_TITLE, L.CHAIN_INDENT_TIP)
+                end
+            end
 
             local chKey = entry.channel or "EMOTE"
             local chInfo = NS.CHANNEL_INFO[chKey] or NS.CHANNEL_INFO.EMOTE
@@ -897,13 +953,23 @@ function NS.RefreshMainWindow()
 
             card.iconBtn.icon:SetTexture(chInfo.icon)
 
-            local isNextStep = (isSeq and i == nextIdx)
-            if isNextStep then
-                card.headerLabel:SetText(string.format(L.CARD_STEP_NEXT, chInfo.color.hex, chInfo.label, i))
-            elseif isSeq then
-                card.headerLabel:SetText(string.format(L.CARD_STEP, chInfo.color.hex, chInfo.label, i))
+            local isNextStep = (isSeq and i == nextIdx) or (not isSeq and nextChainIdx == i)
+            if isFollowup then
+                if isNextStep then
+                    card.headerLabel:SetText(string.format(L.CARD_CHAIN_STEP_NEXT, chInfo.color.hex, chInfo.label, curRootNum, curSubNum))
+                elseif isSeq then
+                    card.headerLabel:SetText(string.format(L.CARD_CHAIN_STEP, chInfo.color.hex, chInfo.label, curRootNum, curSubNum))
+                else
+                    card.headerLabel:SetText(string.format(L.CARD_CHAIN_LINE, chInfo.color.hex, chInfo.label, curRootNum, curSubNum))
+                end
             else
-                card.headerLabel:SetText(string.format(L.CARD_LINE, chInfo.color.hex, chInfo.label, i))
+                if isNextStep then
+                    card.headerLabel:SetText(string.format(L.CARD_STEP_NEXT, chInfo.color.hex, chInfo.label, curRootNum))
+                elseif isSeq then
+                    card.headerLabel:SetText(string.format(L.CARD_STEP, chInfo.color.hex, chInfo.label, curRootNum))
+                else
+                    card.headerLabel:SetText(string.format(L.CARD_LINE, chInfo.color.hex, chInfo.label, curRootNum))
+                end
             end
 
             if NS.Skins and NS.Skins:IsExternalSkinActive() then
@@ -1071,9 +1137,7 @@ seqModeBtn:SetScript("OnClick", function()
     local cur = prof and prof.items[prof.selectedId]
     if cur and not cur.isFolder then
         cur.mode = (cur.mode == "RANDOM") and "SEQUENCE" or "RANDOM"
-        if cur.mode == "SEQUENCE" then
-            cur.lastIndex = 0
-        end
+        if NS.ResetGroupProgress then NS.ResetGroupProgress(cur) end
         NS.RefreshMainWindow()
     end
 end)
@@ -1082,7 +1146,11 @@ resetSeqBtn:SetScript("OnClick", function()
     local prof = NS.GetProfile()
     local cur = prof and prof.items[prof.selectedId]
     if cur and not cur.isFolder then
-        cur.lastIndex = 0
+        if NS.ResetGroupProgress then
+            NS.ResetGroupProgress(cur)
+        else
+            cur.lastIndex = 0
+        end
         NS.RefreshMainWindow()
         print(L.MSG_SEQ_RESET)
     end
@@ -1110,13 +1178,19 @@ addLineBtn:SetScript("OnClick", function()
     for line in raw:gmatch("[^\r\n]+") do
         local clean = strtrim(line)
         if clean ~= "" then
+            local isFollow = false
+            local followRest = clean:match("^%->%s*(.+)$")
+            if followRest and #cur.texts > 0 then
+                isFollow = true
+                clean = strtrim(followRest)
+            end
             local chTag, msgText = clean:match("^%[([%a]+)%]%s*(.+)$")
             local useCh = ch
             if chTag and NS.CHANNEL_INFO[chTag:upper()] then
                 useCh = chTag:upper()
                 clean = strtrim(msgText)
             end
-            table.insert(cur.texts, { text = clean, channel = useCh })
+            table.insert(cur.texts, { text = clean, channel = useCh, isFollowup = isFollow or nil })
             addedCount = addedCount + 1
         end
     end

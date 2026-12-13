@@ -112,8 +112,8 @@ eventFrame:SetScript("OnEvent", function(_, _, loadedAddon)
     }
 
     local AceDB = LibStub("AceDB-3.0")
-    -- Third argument false = automatic per-character profile ("CharName - Realm")
-    NS.db = AceDB:New("QuickRPForeverDB", defaults, false)
+    -- Omitted third argument = automatic per-character profile ("CharName - Realm")
+    NS.db = AceDB:New("QuickRPForeverDB", defaults)
 
     if legacyData then
         if legacyData.localeOverride then

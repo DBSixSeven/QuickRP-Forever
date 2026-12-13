@@ -143,6 +143,10 @@ local activeChannels = {}
 local activeBtnList = {}
 local activeChList = {}
 local activeInfoList = {}
+local CHAIN_PLAY_INFO = {
+    icon = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up",
+    color = { r = 1.00, g = 0.82, b = 0.00, hex = "ffffd100" },
+}
 
 local function AcquireFolderHeader(idx)
     local btn = folderBtnPool[idx]
@@ -387,6 +391,10 @@ function NS.RefreshFloatingWindow()
             end
 
             wipe(activeChannels)
+            local hasChains = NS.HasChainedSteps and NS.HasChainedSteps(item)
+            if totalCount > 0 and hasChains then
+                table.insert(activeChannels, "__PLAY__")
+            end
             for _, ch in ipairs(NS.CHANNELS) do
                 if (channelCounts[ch] or 0) > 0 then
                     table.insert(activeChannels, ch)
@@ -428,11 +436,20 @@ function NS.RefreshFloatingWindow()
                 wipe(activeChList)
                 wipe(activeInfoList)
 
+                local nextChainIdx, chainRootNum, chainSubNum = nil, nil, nil
+                if hasChains and NS.GetNextChainInfo then
+                    nextChainIdx, chainRootNum, chainSubNum = NS.GetNextChainInfo(item)
+                end
+
                 for i, ch in ipairs(activeChannels) do
-                    local chInfo = NS.CHANNEL_INFO[ch]
+                    local isChainPlay = (ch == "__PLAY__")
+                    local chInfo = isChainPlay and CHAIN_PLAY_INFO or NS.CHANNEL_INFO[ch]
+                    local chLabel = isChainPlay
+                        and (nextChainIdx and string.format(L.QUICK_CHAIN_NEXT_FMT, chainRootNum, chainSubNum) or L.QUICK_PLAY_CHAIN)
+                        or chInfo.label
                     local cBtn = AcquireCardChannelButton(card, i)
                     cBtn:SetSize(280, btnHeight)
-                    cBtn:SetText("|T" .. chInfo.icon .. ":12:12:0:0:64:64:4:60:4:60|t |c" .. chInfo.color.hex .. chInfo.label .. "|r")
+                    cBtn:SetText("|T" .. chInfo.icon .. ":12:12:0:0:64:64:4:60:4:60|t |c" .. chInfo.color.hex .. chLabel .. "|r")
                     if not extSkin and NS.ApplyFontToFrameTree then
                         NS.ApplyFontToFrameTree(cBtn)
                     end
@@ -440,7 +457,7 @@ function NS.RefreshFloatingWindow()
                     local textW = (fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth())) or 36
                     maxNeededW = math.max(maxNeededW, math.ceil(textW) + 18)
                     activeBtnList[i] = cBtn
-                    activeChList[i] = ch
+                    activeChList[i] = isChainPlay and false or ch
                     activeInfoList[i] = chInfo
                 end
 
@@ -481,15 +498,20 @@ function NS.RefreshFloatingWindow()
                     end
 
                     cBtn._itemId = item.id
-                    cBtn._channel = ch
+                    cBtn._channel = ch or nil
                     local td = cBtn._tipData
                     td.groupName = item.name
-                    td.channelLabel = chInfo.label
+                    if not ch then
+                        td.channelLabel = nextChainIdx and string.format(L.QUICK_CHAIN_NEXT_FMT, chainRootNum, chainSubNum) or L.QUICK_PLAY_CHAIN
+                        td.count = totalCount
+                    else
+                        td.channelLabel = chInfo.label
+                        td.count = channelCounts[ch]
+                    end
                     td.r = chInfo.color.r
                     td.g = chInfo.color.g
                     td.b = chInfo.color.b
                     td.mode = item.mode
-                    td.count = channelCounts[ch]
                     cBtn:Show()
                 end
 

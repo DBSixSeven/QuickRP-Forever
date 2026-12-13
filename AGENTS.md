@@ -1,13 +1,16 @@
 # QuickRP Forever - Project Rules & Conventions
 
-## 1. Repository & Testing Deployment
+## 1. Repository, Standards & Testing Deployment
 - **Source of Truth**: Edit addon files only inside `QuickRPForever\` in this repository (`C:\Users\dalab\Projects\quickrpforever\QuickRPForever`). Never edit files directly in the WoW AddOns folder.
 - **Testing Folder**: `E:\Games\World of Warcraft\_forever_\Interface\AddOns\QuickRPForever`
-- **Deploy After Edits**: After making changes, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\sync.ps1` from the repository root to mirror only the addon files into the WoW testing folder.
+- **Deploy After Edits**: After making changes, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\sync.ps1` from the repository root to mirror only the addon files into the WoW testing folder (excludes `.luarc.json`, `tools/`, `.github/`, and dev files). Wait for user `/reload` in-game test confirmation before bumping or releasing.
+- **Code & UI Standards**: Target Lua 5.1 compatibility, zero global leaks, and taint-safe Blizzard UI patterns; avoid writing custom fields onto Blizzard frames; use native Blizzard UI templates/fonts so UI skins (ElvUI, DaylightUI, EllesmereUI, Aurora, Skinner) work cleanly; maintain `.luarc.json` (`"runtime.version": "Lua 5.1"`) and `.pkgmeta` exclusions.
+- **Pre-Deploy Verification**: Before every test build and release, run `lua-language-server.exe --check` with `sumneko.lua` + `ketho.wow-api` (`Annotations\Core` and `Annotations\FrameXML`) until 0 problems, plus static checks (TOC existence, Lua 5.1 syntax/block balance, version consistency, locale format strings, no deprecated XML templates or unsafe globals).
+- **Release Workflow**: When approved for release, bump version in `.toc`, add a concise user-oriented entry to `QuickRPForever/CHANGELOG.md`, re-run all LuaLS + static checks, deploy locally, commit, push to `main`, tag (`vX.Y.Z`), and watch GitHub Actions (`gh run watch`) to confirm GitHub Releases, CurseForge, and Wago succeed.
 - **Git**: Do not commit or push to remote unless explicitly asked by the user.
 
 ## 2. Versioning & `.toc` (`QuickRPForever/QuickRPForever.toc`)
-- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.1.2`).
+- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.2.0`).
   - Bump `MINOR` (`0.12.x`) for small fixes, UI adjustments, or minor cleanups.
   - Bump `MODERATE` (`0.x.0`) for new features or notable enhancements.
   - Bump `MAJOR` (`x.0.0`) only for major releases or breaking overhauls.

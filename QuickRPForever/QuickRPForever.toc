@@ -12,7 +12,7 @@
 ## Notes-zhCN: 适用于 WoW: Forever 的轻量级自定义角色扮演表情与台词插件。
 ## Notes-zhTW: 適用於 WoW: Forever 的輕量級自訂角色扮演表情與台詞插件。
 ## Author: Caradon Majore
-## Version: 1.1.2
+## Version: 1.2.0
 ## IconTexture: Interface\AddOns\QuickRPForever\Media\Icons\qrpf
 ## SavedVariables: QuickRPForeverDB
 ## OptionalDeps: totalRP3, totalRP3_Extended, OPie, Listener, DaylightUI, DaylightUI_Skins, ElvUI, Tukui

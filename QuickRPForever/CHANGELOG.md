@@ -2,6 +2,17 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.2.0] - 2026-12-13
+### Added
+- **Chained Posts (Multi-Step Random Scenes)**:
+  - Attach follow-up steps (`1.1`, `1.2`, etc.) underneath any root line using the new **`->`** / **`<-`** button on message cards in the Main Editor.
+  - In **Random** mode, triggering a group picks a random root line (`1.` or `2.`) and then steps through its follow-ups in order on subsequent clicks—even across different channels (e.g. `Say` → `Emote`)—before rolling a new random root.
+  - Groups with chained steps now show a **Play** / **Next (1.1)** button in both the **Quick RP Window** and **Action Bar Flyout** for one-click scene progression.
+  - Added `-> [Channel] message` syntax support to **Import / Export** (fully backward-compatible with existing `!QRPF:1:` and `!QRPF:2:` share codes), updated the Guided Tour, and localized all new UI strings across all 11 WoW client languages.
+
+### Fixed
+- **Retail & Forever Verification**: Improved AceDB-3.0 profile initialization typing and verified zero LuaLS / Ketho WoW API diagnostics across the addon.
+
 ## [1.1.2] - 2026-12-09
 ### Fixed
 - **Slash Command `/qrp trigger` Error (`Init.lua`)**: Added the missing `local L = NS.L` reference in `Init.lua` so `/qrp trigger` with no group argument prints the localized warning cleanly instead of indexing a nil `L`.

@@ -4,6 +4,10 @@
   "workspace.ignoreDir": [
     "QuickRPForever/Libs"
   ],
+  "workspace.library": [
+    "C:/Users/dalab/.vscode/extensions/ketho.wow-api-0.22.3/Annotations/Core",
+    "C:/Users/dalab/.vscode/extensions/ketho.wow-api-0.22.3/Annotations/FrameXML"
+  ],
   "workspace.checkThirdParty": false,
   "diagnostics.globals": [
     "QuickRPForeverDB"

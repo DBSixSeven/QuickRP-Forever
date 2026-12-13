@@ -1,6 +1,7 @@
 ---@class QuickRPTextEntry
 ---@field text string
 ---@field channel string
+---@field isFollowup? boolean
 
 ---@class QuickRPItem
 ---@field id string
@@ -11,6 +12,9 @@
 ---@field order number
 ---@field mode? "RANDOM"|"SEQUENCE"
 ---@field lastIndex? number
+---@field lastRootIndex? number
+---@field activeChainRoot? number
+---@field activeChainStep? number
 ---@field lastChannelIndex? table<string, number>
 ---@field texts? QuickRPTextEntry[]
 
@@ -400,6 +404,67 @@ function NS.FindItem(identifier)
     return fallbackFolder
 end
 
+function NS.HasChainedSteps(grp)
+    if not grp or grp.isFolder or not grp.texts then return false end
+    for i = 2, #grp.texts do
+        if grp.texts[i] and grp.texts[i].isFollowup then
+            return true
+        end
+    end
+    return false
+end
+
+function NS.GetStepDisplayNumber(grp, targetIdx)
+    if not grp or not grp.texts or not targetIdx or targetIdx < 1 then
+        return 1, 0
+    end
+    local rootNum = 0
+    local subNum = 0
+    for i = 1, math.min(targetIdx, #grp.texts) do
+        local entry = grp.texts[i]
+        if i == 1 or not (entry and entry.isFollowup) then
+            rootNum = rootNum + 1
+            subNum = 0
+        else
+            subNum = subNum + 1
+        end
+    end
+    return rootNum, subNum
+end
+
+function NS.GetNextChainInfo(grp)
+    if not grp or grp.isFolder or grp.mode == "SEQUENCE" or not grp.texts then
+        return nil
+    end
+    local rootIdx = grp.activeChainRoot
+    if not rootIdx or rootIdx < 1 or rootIdx > #grp.texts then
+        return nil
+    end
+    local curStep = grp.activeChainStep or rootIdx
+    local nextIdx = curStep + 1
+    local count = #grp.texts
+    if nextIdx > count or not (grp.texts[nextIdx] and grp.texts[nextIdx].isFollowup) then
+        return nil
+    end
+    local chainEnd = nextIdx
+    while chainEnd + 1 <= count and grp.texts[chainEnd + 1] and grp.texts[chainEnd + 1].isFollowup do
+        chainEnd = chainEnd + 1
+    end
+    local rootNum, subNum = NS.GetStepDisplayNumber(grp, nextIdx)
+    return nextIdx, rootNum, subNum, (chainEnd - rootIdx)
+end
+
+function NS.ResetGroupProgress(grp)
+    if not grp or grp.isFolder then return end
+    grp.lastIndex = 0
+    grp.lastRootIndex = nil
+    grp.activeChainRoot = nil
+    grp.activeChainStep = nil
+    grp.lastChannelIndex = {}
+end
+
+local rootScratch = {}
+
 function NS.TriggerGroup(identifier, channelFilter, stepIndex, stepMode, channelOverride)
     local grp = NS.FindItem(identifier)
     if not grp or grp.isFolder or not grp.texts or #grp.texts == 0 then
@@ -412,16 +477,18 @@ function NS.TriggerGroup(identifier, channelFilter, stepIndex, stepMode, channel
     end
 
     if type(stepMode) == "string" and stepMode:upper() == "RESET" then
-        grp.lastIndex = 0
-        grp.lastChannelIndex = {}
+        NS.ResetGroupProgress(grp)
     end
 
     local explicitStep = tonumber(stepIndex)
     if explicitStep and explicitStep >= 1 then
         local targetIdx = math.min(#grp.texts, math.max(1, math.floor(explicitStep)))
         grp.lastIndex = targetIdx
+        grp.activeChainRoot = nil
+        grp.activeChainStep = nil
         local sent = NS.SendLine(grp.texts[targetIdx], channelOverride)
         if NS.RefreshMainWindow then NS.RefreshMainWindow() end
+        if NS.RefreshQuickWindow then NS.RefreshQuickWindow() end
         return sent
     end
 
@@ -464,25 +531,66 @@ function NS.TriggerGroup(identifier, channelFilter, stepIndex, stepMode, channel
         local sent = NS.SendLine(grp.texts[chosenIndex], channelOverride)
 
         if NS.RefreshMainWindow then NS.RefreshMainWindow() end
+        if NS.RefreshQuickWindow then NS.RefreshQuickWindow() end
         return sent
     end
 
     local index = 1
-    if #grp.texts > 1 then
+    local total = #grp.texts
+    if total > 1 then
         if grp.mode == "SEQUENCE" then
+            grp.activeChainRoot = nil
+            grp.activeChainStep = nil
             index = (grp.lastIndex or 0) + 1
-            if index > #grp.texts then index = 1 end
+            if index > total then index = 1 end
         else
-            repeat
-                index = math.random(1, #grp.texts)
-            until index ~= grp.lastIndex or #grp.texts == 1
+            local nextChainIdx = NS.GetNextChainInfo(grp)
+            if nextChainIdx then
+                index = nextChainIdx
+                if index + 1 <= total and grp.texts[index + 1] and grp.texts[index + 1].isFollowup then
+                    grp.activeChainStep = index
+                else
+                    grp.activeChainRoot = nil
+                    grp.activeChainStep = nil
+                end
+            else
+                wipe(rootScratch)
+                for i = 1, total do
+                    if i == 1 or not (grp.texts[i] and grp.texts[i].isFollowup) then
+                        table.insert(rootScratch, i)
+                    end
+                end
+                local rootCount = #rootScratch
+                local chosenRoot = rootScratch[1] or 1
+                if rootCount > 1 then
+                    local lastRoot = grp.lastRootIndex
+                    local attempts = 0
+                    repeat
+                        chosenRoot = rootScratch[math.random(1, rootCount)]
+                        attempts = attempts + 1
+                    until chosenRoot ~= lastRoot or attempts >= 8
+                end
+                grp.lastRootIndex = chosenRoot
+                index = chosenRoot
+                if index + 1 <= total and grp.texts[index + 1] and grp.texts[index + 1].isFollowup then
+                    grp.activeChainRoot = index
+                    grp.activeChainStep = index
+                else
+                    grp.activeChainRoot = nil
+                    grp.activeChainStep = nil
+                end
+            end
         end
+    else
+        grp.activeChainRoot = nil
+        grp.activeChainStep = nil
     end
 
     grp.lastIndex = index
     local sent = NS.SendLine(grp.texts[index], channelOverride)
 
     if NS.RefreshMainWindow then NS.RefreshMainWindow() end
+    if NS.RefreshQuickWindow then NS.RefreshQuickWindow() end
     return sent
 end
 

@@ -143,8 +143,9 @@ local function ExportToText(scope)
         local pfx = indent and "  " or ""
         table.insert(lines, pfx .. "[Group: " .. grp.name .. " | " .. (grp.mode or "RANDOM") .. "]")
         if grp.texts then
-            for _, t in ipairs(grp.texts) do
-                table.insert(lines, pfx .. "  [" .. (t.channel or "EMOTE") .. "] " .. (t.text or ""))
+            for i, t in ipairs(grp.texts) do
+                local chainPfx = (i > 1 and t.isFollowup) and "    -> " or "  "
+                table.insert(lines, pfx .. chainPfx .. "[" .. (t.channel or "EMOTE") .. "] " .. (t.text or ""))
             end
         end
     end
@@ -285,6 +286,13 @@ local function ImportFromText(rawText)
                 end
 
             else
+                local isFollow = false
+                local followRest = clean:match("^%->%s*(.+)$")
+                if followRest then
+                    isFollow = true
+                    clean = strtrim(followRest)
+                end
+
                 local chTag, msgText = clean:match("^%[([%a]+)%]%s*(.+)$")
                 local upperCh = chTag and chTag:upper() or "EMOTE"
                 if not NS.CHANNEL_INFO[upperCh] then
@@ -311,7 +319,8 @@ local function ImportFromText(rawText)
 
                 local targetGrp = prof.items[currentGroupId]
                 if targetGrp and not targetGrp.isFolder then
-                    table.insert(targetGrp.texts, { text = strtrim(msgText), channel = upperCh })
+                    local canFollow = isFollow and (#targetGrp.texts > 0)
+                    table.insert(targetGrp.texts, { text = strtrim(msgText), channel = upperCh, isFollowup = canFollow or nil })
                     importedMessages = importedMessages + 1
                 end
             end

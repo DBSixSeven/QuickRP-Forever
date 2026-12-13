@@ -93,6 +93,33 @@ local flyoutBtnPool = {}
 local flyoutLabelPool = {}
 local flyoutChannelBtnPool = {}
 local channelCounts = {}
+local CHAIN_PLAY_INFO = {
+    icon = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up",
+    color = { r = 1.00, g = 0.82, b = 0.00, hex = "ffffd100" },
+}
+
+local function SetupFlyoutPill(cBtn, item, ch, chInfo, labelText, countVal, pillW, x, y)
+    cBtn:ClearAllPoints()
+    cBtn:SetSize(pillW, 20)
+    cBtn:SetPoint("TOPLEFT", flyoutScrollChild, "TOPLEFT", x, y)
+    if NS.Skins and NS.Skins:IsExternalSkinActive() then
+        NS.Skins:SkinButton(cBtn, false)
+    else
+        cBtn:SetBackdropColor(0.14, 0.11, 0.09, 0.90)
+        cBtn:SetBackdropBorderColor(0.35, 0.28, 0.20, 0.85)
+    end
+    cBtn._itemId = item.id
+    cBtn._channel = ch
+    local td = cBtn._tipData
+    td.groupName = item.name
+    td.channelLabel = labelText
+    td.r = chInfo.color.r
+    td.g = chInfo.color.g
+    td.b = chInfo.color.b
+    td.mode = item.mode
+    td.count = countVal
+    cBtn:Show()
+end
 
 local isDragging = false
 local wasExpandedBeforeDrag = false
@@ -502,6 +529,23 @@ NS.DisplayFlyout = {
                     local colRight = curColX + colW
 
                     if totalCount > 0 then
+                        if NS.HasChainedSteps and NS.HasChainedSteps(item) then
+                            local nextChainIdx, rootNum, subNum = nil, nil, nil
+                            if NS.GetNextChainInfo then
+                                nextChainIdx, rootNum, subNum = NS.GetNextChainInfo(item)
+                            end
+                            local playLabel = nextChainIdx and string.format(L.QUICK_CHAIN_NEXT_FMT, rootNum, subNum) or L.QUICK_PLAY_CHAIN
+                            chBtnIdx = chBtnIdx + 1
+                            local cBtn = AcquireFlyoutChannelBtn(chBtnIdx)
+                            cBtn:SetSize(220, btnHeight)
+                            cBtn:SetText("|T" .. CHAIN_PLAY_INFO.icon .. ":11:11:0:0|t |c" .. CHAIN_PLAY_INFO.color.hex .. playLabel .. "|r")
+                            local fs = cBtn:GetFontString()
+                            local textW = (fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth())) or 36
+                            local pillW = math.min(colW, math.max(46, math.ceil(textW) + 18))
+                            SetupFlyoutPill(cBtn, item, nil, CHAIN_PLAY_INFO, playLabel, totalCount, pillW, curX, curY)
+                            curX = curX + pillW + gapX
+                            colBottom = curY - btnHeight
+                        end
                         for _, ch in ipairs(NS.CHANNELS) do
                             local chCount = channelCounts[ch] or 0
                             if chCount > 0 then
@@ -517,26 +561,7 @@ NS.DisplayFlyout = {
                                     curX = curColX
                                     curY = curY - (btnHeight + gapY)
                                 end
-                                cBtn:ClearAllPoints()
-                                cBtn:SetSize(pillW, btnHeight)
-                                cBtn:SetPoint("TOPLEFT", flyoutScrollChild, "TOPLEFT", curX, curY)
-                                if NS.Skins and NS.Skins:IsExternalSkinActive() then
-                                    NS.Skins:SkinButton(cBtn, false)
-                                else
-                                    cBtn:SetBackdropColor(0.14, 0.11, 0.09, 0.90)
-                                    cBtn:SetBackdropBorderColor(0.35, 0.28, 0.20, 0.85)
-                                end
-                                cBtn._itemId = item.id
-                                cBtn._channel = ch
-                                local td = cBtn._tipData
-                                td.groupName = item.name
-                                td.channelLabel = chInfo.label
-                                td.r = chInfo.color.r
-                                td.g = chInfo.color.g
-                                td.b = chInfo.color.b
-                                td.mode = item.mode
-                                td.count = chCount
-                                cBtn:Show()
+                                SetupFlyoutPill(cBtn, item, ch, chInfo, chInfo.label, chCount, pillW, curX, curY)
                                 curX = curX + pillW + gapX
                                 colBottom = curY - btnHeight
                             end
@@ -632,6 +657,23 @@ NS.DisplayFlyout = {
                         local curY = y
                         local rowRight = rowX + rowWidth
 
+                        if NS.HasChainedSteps and NS.HasChainedSteps(item) then
+                            local nextChainIdx, rootNum, subNum = nil, nil, nil
+                            if NS.GetNextChainInfo then
+                                nextChainIdx, rootNum, subNum = NS.GetNextChainInfo(item)
+                            end
+                            local playLabel = nextChainIdx and string.format(L.QUICK_CHAIN_NEXT_FMT, rootNum, subNum) or L.QUICK_PLAY_CHAIN
+                            chBtnIdx = chBtnIdx + 1
+                            local cBtn = AcquireFlyoutChannelBtn(chBtnIdx)
+                            cBtn:SetSize(220, btnHeight)
+                            cBtn:SetText("|T" .. CHAIN_PLAY_INFO.icon .. ":11:11:0:0|t |c" .. CHAIN_PLAY_INFO.color.hex .. playLabel .. "|r")
+                            local fs = cBtn:GetFontString()
+                            local textW = (fs and ((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or fs:GetStringWidth())) or 36
+                            local pillW = math.min(rowWidth, math.max(46, math.ceil(textW) + 18))
+                            SetupFlyoutPill(cBtn, item, nil, CHAIN_PLAY_INFO, playLabel, totalCount, pillW, curX, curY)
+                            curX = curX + pillW + gapX
+                        end
+
                         for _, ch in ipairs(NS.CHANNELS) do
                             local chCount = channelCounts[ch] or 0
                             if chCount > 0 then
@@ -649,26 +691,7 @@ NS.DisplayFlyout = {
                                     curY = curY - (btnHeight + gapY)
                                 end
 
-                                cBtn:ClearAllPoints()
-                                cBtn:SetSize(pillW, btnHeight)
-                                cBtn:SetPoint("TOPLEFT", flyoutScrollChild, "TOPLEFT", curX, curY)
-                                if NS.Skins and NS.Skins:IsExternalSkinActive() then
-                                    NS.Skins:SkinButton(cBtn, false)
-                                else
-                                    cBtn:SetBackdropColor(0.14, 0.11, 0.09, 0.90)
-                                    cBtn:SetBackdropBorderColor(0.35, 0.28, 0.20, 0.85)
-                                end
-                                cBtn._itemId = item.id
-                                cBtn._channel = ch
-                                local td = cBtn._tipData
-                                td.groupName = item.name
-                                td.channelLabel = chInfo.label
-                                td.r = chInfo.color.r
-                                td.g = chInfo.color.g
-                                td.b = chInfo.color.b
-                                td.mode = item.mode
-                                td.count = chCount
-                                cBtn:Show()
+                                SetupFlyoutPill(cBtn, item, ch, chInfo, chInfo.label, chCount, pillW, curX, curY)
                                 curX = curX + pillW + gapX
                             end
                         end
