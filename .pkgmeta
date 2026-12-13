@@ -1,7 +1,7 @@
 package-as: QuickRPForever
 
 manual-changelog:
-  filename: CHANGELOG.md
+  filename: QuickRPForever/CHANGELOG.md
   markup-type: markdown
 
 ignore:
@@ -16,3 +16,6 @@ ignore:
   - sync.ps1
   - "*.ps1"
   - "*.zip"
+
+move-folders:
+  QuickRPForever/QuickRPForever: QuickRPForever
