@@ -10,14 +10,14 @@
 - **Git**: Do not commit or push to remote unless explicitly asked by the user.
 
 ## 2. Versioning & `.toc` (`QuickRPForever/QuickRPForever.toc`)
-- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.2.0`).
+- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.2.1`).
   - Bump `MINOR` (`0.12.x`) for small fixes, UI adjustments, or minor cleanups.
   - Bump `MODERATE` (`0.x.0`) for new features or notable enhancements.
   - Bump `MAJOR` (`x.0.0`) only for major releases or breaking overhauls.
 - **Changelog**: Every version bump must also add a corresponding entry to `QuickRPForever/CHANGELOG.md` (suitable for CurseForge release notes).
-- **Supported Clients (`## Interface:`)**: Keep `16001, 120200` (Forever 1.60.1, Retail 12.2.0).
+- **Supported Client (`## Interface:`)**: Keep `16001` (WoW: Forever 1.60.1). Retail support is deferred for a future release.
 
-## 3. Forever & Retail Compatibility
+## 3. Forever Compatibility & Future-Proofing
 - **Chat Sending**: Always use `(C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage` rather than calling global `SendChatMessage` directly.
 - **Blizzard Options**: Use modern `Settings.RegisterCanvasLayoutCategory` / `Settings.OpenToCategory` (guarded against `InCombatLockdown()` and wrapped in `pcall`) instead of legacy `InterfaceOptions_*`.
 - **Modern AddOn & Guild APIs**: Use `C_AddOns.IsAddOnLoaded` and `C_GuildInfo.GuildRoster` instead of removed legacy globals (`IsAddOnLoaded`, `GuildRoster`, `SetMinResize`/`SetMaxResize`).

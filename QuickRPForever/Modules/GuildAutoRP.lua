@@ -615,7 +615,7 @@ local function MatchDingMessage(msg)
         return nil
     end
     local lower = clean:lower()
-    if lower:match("^ding%f[%W]") or lower:match("%f[%w]ding!+$") or lower:match("^just dinged%f[%W]") or lower:match("^i dinged%f[%W]") then
+    if lower:match("%f[%w]ding%f[%W]") or lower:match("%f[%w]dinged%f[%W]") then
         local lvl = lower:match("(%d+)")
         return true, lvl
     end
@@ -733,9 +733,28 @@ autoFrame:RegisterEvent("CHAT_MSG_GUILD")
 autoFrame:RegisterEvent("CHAT_MSG_SYSTEM")
 pcall(autoFrame.RegisterEvent, autoFrame, "CHAT_MSG_GUILD_ACHIEVEMENT")
 
+local rosterTickerStarted = false
+
+local function EnsureGuildRosterPolling()
+    if rosterTickerStarted then return end
+    if C_Timer and C_Timer.NewTicker then
+        rosterTickerStarted = true
+        C_Timer.NewTicker(30, function()
+            local ga = NS.GetGuildAutoSettings()
+            if ga.enabled and ga.onLevelUp and CanRunGuildAuto() then
+                RequestGuildRosterRefresh()
+            end
+        end)
+    end
+end
+
 autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, _, _, _, arg12)
     if event == "PLAYER_ENTERING_WORLD" then
         RequestGuildRosterRefresh()
+        if C_Timer and C_Timer.After then
+            C_Timer.After(3, RequestGuildRosterRefresh)
+        end
+        EnsureGuildRosterPolling()
         return
     end
 

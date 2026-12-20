@@ -2,6 +2,14 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.2.1] - 2026-12-20
+### Fixed
+- **Placeholder & Token Replacement**: Fixed an issue where dynamic tokens such as `%tf`, `%t`, `%p`, and `%tod` were not replaced before sending messages (which could cause `<no target>f` to appear in chat).
+- **Guild Automation Level-Up Detection**: Guild Automation now checks the guild roster periodically in the background and recognizes more `"ding"` phrasings in guild chat, so guild members leveling up are congratulated automatically even if you haven't opened the Guild window.
+
+### Changed
+- **WoW: Forever Focus**: Updated addon metadata and documentation to target **WoW: Forever (`1.60.1`)** exclusively for now (Retail support will be revisited in a future update).
+
 ## [1.2.0] - 2026-12-13
 ### Added
 - **Chained Posts (Multi-Step Random Scenes)**:

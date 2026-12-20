@@ -1,6 +1,6 @@
 # QuickRP Forever
 
-**QuickRP Forever** is a lightweight, fast roleplay message, emote, and sequence manager for **WoW: Forever (1.60.1)** and **WoW Retail (12.2.0)**. Organize your character's greetings, tavern banter, combat callouts, and multi-line RP scenes into folders and groups, then trigger them with a single click, keybindable slash command, or floating Quick RP bar.
+**QuickRP Forever** is a lightweight, fast roleplay message, emote, and sequence manager for **WoW: Forever (1.60.1)**. Organize your character's greetings, tavern banter, combat callouts, and multi-line RP scenes into folders and groups, then trigger them with a single click, keybindable slash command, or floating Quick RP bar.
 
 ---
 
@@ -87,7 +87,7 @@ Choose how you access and fire your RP phrases per profile under *Options -> Add
 ---
 
 ## Installation
-Supported clients: **WoW: Forever (`1.60.1`)** and **WoW Retail (`12.2.0`)**.
+Supported client: **WoW: Forever (`1.60.1`)**.
 1. Download and extract the `QuickRPForever` folder into your World of Warcraft `Interface/AddOns/` directory.
 2. Restart World of Warcraft or type `/reload` in chat.
 3. Click the QuickRP Forever minimap button or type `/qrp` to get started.

@@ -262,7 +262,7 @@ local tokenMap = {}
 
 local function ReplacePlaceholders(rawText, contextOverride)
     local text = NormalizeDialogueQuotes(rawText)
-    if text == "" or not text:find("%%", 1, true) then
+    if text == "" or not text:find("%", 1, true) then
         return text
     end
 
