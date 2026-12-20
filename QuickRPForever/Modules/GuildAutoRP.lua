@@ -295,6 +295,26 @@ local function GetPlayerShortName()
     return CleanShortName(n)
 end
 
+local function IsSelfPlayer(shortName, guid)
+    local pGuid = UnitGUID and UnitGUID("player")
+    if pGuid and guid and not IsSecret(guid) and guid == pGuid then
+        return true
+    end
+    if type(shortName) == "string" and shortName ~= "" then
+        local playerShort = GetPlayerShortName()
+        if playerShort and shortName:lower() == playerShort:lower() then
+            return true
+        end
+        if UnitIsUnit then
+            local ok, same = pcall(UnitIsUnit, shortName, "player")
+            if ok and not IsSecret(same) and same then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function RequestGuildRosterRefresh()
     if not IsInGuild or not IsInGuild() then return end
     local now = (GetTime and GetTime()) or 0
@@ -524,8 +544,7 @@ local function ScheduleGuildAutoReply(eventType, rawTargetName, explicitLevel, t
     local shortName = CleanShortName(rawTargetName)
     if not shortName then return end
 
-    local playerShort = GetPlayerShortName()
-    if playerShort and shortName:lower() == playerShort:lower() then
+    if IsSelfPlayer(shortName) then
         return
     end
 
@@ -764,11 +783,10 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
         if total <= 0 then return end
 
         local ga = NS.GetGuildAutoSettings()
-        local playerShort = GetPlayerShortName()
         local isFirstScan = not rosterInitialized
 
         for i = 1, total do
-            local name, rank, _, level, classDisplayName, _, _, _, isOnline, _, classFileName = GetGuildRosterInfo(i)
+            local name, rank, _, level, classDisplayName, _, _, _, isOnline, _, classFileName, _, _, _, _, _, guid = GetGuildRosterInfo(i)
             local short = not IsSecret(name) and CleanShortName(name)
             if short then
                 local key = short:lower()
@@ -781,7 +799,7 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
 
                 if not isFirstScan and prev and ga.enabled and ga.onLevelUp then
                     if safeOnline and prev.level and prev.level > 0 and numLevel > prev.level then
-                        if not playerShort or key ~= playerShort:lower() then
+                        if not IsSelfPlayer(short, guid) then
                             ScheduleGuildAutoReply("LEVELUP", short, numLevel, NS.GetTimeOfDayBucket())
                         end
                     end
@@ -862,6 +880,9 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
     end
 
     if event == "CHAT_MSG_GUILD_ACHIEVEMENT" and type(arg1) == "string" and type(arg2) == "string" then
+        if IsSelfPlayer(CleanShortName(arg2), arg12) then
+            return
+        end
         if ga.onLevelUp then
             local achId = tonumber(arg1:match("|Hachievement:(%d+):"))
             if achId and LEVEL_ACHIEVEMENT_IDS[achId] then

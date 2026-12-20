@@ -10,7 +10,7 @@
 - **Git**: Do not commit or push to remote unless explicitly asked by the user.
 
 ## 2. Versioning & `.toc` (`QuickRPForever/QuickRPForever.toc`)
-- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.2.1`).
+- **Version Format**: `MAJOR.MODERATE.MINOR` (currently `1.2.2`).
   - Bump `MINOR` (`0.12.x`) for small fixes, UI adjustments, or minor cleanups.
   - Bump `MODERATE` (`0.x.0`) for new features or notable enhancements.
   - Bump `MAJOR` (`x.0.0`) only for major releases or breaking overhauls.

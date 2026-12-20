@@ -2,6 +2,10 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.2.2] - 2026-12-20
+### Fixed
+- **Self Level-Up Guard**: Fixed an issue where Guild Automation could congratulate your own character when leveling up.
+
 ## [1.2.1] - 2026-12-20
 ### Fixed
 - **Placeholder & Token Replacement**: Fixed an issue where dynamic tokens such as `%tf`, `%t`, `%p`, and `%tod` were not replaced before sending messages (which could cause `<no target>f` to appear in chat).
