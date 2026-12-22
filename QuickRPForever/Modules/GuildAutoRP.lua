@@ -586,8 +586,14 @@ end
 local NIGHT_KEYWORDS = {
     ["good night"] = true,
     ["goodnight"] = true,
+    ["good nite"] = true,
+    ["g'night"] = true,
+    ["gnight"] = true,
     ["gn"] = true,
+    ["night"] = true,
+    ["nite"] = true,
     ["nighty"] = true,
+    ["nighty night"] = true,
     ["gute nacht"] = true,
     ["bonne nuit"] = true,
     ["buenas noches"] = true,
@@ -649,10 +655,12 @@ local function MatchGreetingKeyword(msg)
     end
     local lower = clean:lower()
     local kwList = GetParsedKeywords()
+    local firstMatch = nil
     for _, item in ipairs(kwList) do
+        local matched = false
         if item.isWord then
             if lower:find("%f[%w]" .. item.escaped .. "%f[%W]") then
-                return item
+                matched = true
             end
         else
             if lower == item.raw
@@ -660,11 +668,19 @@ local function MatchGreetingKeyword(msg)
                 or lower:find("%s" .. item.escaped .. "$")
                 or lower:find("%s" .. item.escaped .. "%s")
             then
+                matched = true
+            end
+        end
+        if matched then
+            if item.isNight then
                 return item
+            end
+            if not firstMatch then
+                firstMatch = item
             end
         end
     end
-    return nil
+    return firstMatch
 end
 
 local function BuildSystemPattern(globalFormatStr)

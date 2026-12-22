@@ -2,6 +2,10 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.2.3] - 2026-12-22
+### Fixed
+- **Night Farewell Replies**: Fixed an issue where saying `"Good night"` (or similar night farewells) in guild chat during evening hours could receive an evening or generic greeting instead of a night reply.
+
 ## [1.2.2] - 2026-12-20
 ### Fixed
 - **Self Level-Up Guard**: Fixed an issue where Guild Automation could congratulate your own character when leveling up.
