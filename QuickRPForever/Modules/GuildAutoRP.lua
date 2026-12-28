@@ -572,8 +572,9 @@ local function ScheduleGuildAutoReply(eventType, rawTargetName, explicitLevel, t
             if not CanRunGuildAuto() then return end
             local chosenLine = ChooseGuildAutoLine(eventType, todBucket)
             if not chosenLine or chosenLine == "" then return end
+            if NS.IsChatLocked and NS.IsChatLocked() then return end
             local ctx = ResolveMemberContext(rawTargetName, explicitLevel, todBucket)
-            NS.SendLine({ text = chosenLine, channel = "GUILD" }, "GUILD", ctx)
+            NS.SendLine({ text = chosenLine, channel = "GUILD" }, "GUILD", ctx, true)
         end)
     else
         pendingDispatch = false

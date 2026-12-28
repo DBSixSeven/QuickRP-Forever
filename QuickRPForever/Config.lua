@@ -48,7 +48,7 @@
 ---@field [string] any
 
 ---@type string, QuickRPForeverNS
-local _, NS = ...
+local addonName, NS = ...
 local L = NS.L
 
 function NS.DeepCopy(orig)
@@ -325,9 +325,49 @@ function NS.FormatMessage(rawText, contextOverride)
     return ReplacePlaceholders(rawText, contextOverride)
 end
 
-function NS.SendLine(entry, channelOverride, contextOverride)
-    if not entry or not entry.text or entry.text == "" then return false end
-    if NS.IsChatThrottled() then return false end
+local CHAT_BLOCK_SECONDS = 30
+local chatBlockedUntil = 0
+local inSendLine = false
+local sendBlocked = false
+local blockTracker = CreateFrame("Frame")
+blockTracker:RegisterEvent("ADDON_ACTION_BLOCKED")
+blockTracker:SetScript("OnEvent", function(_, _, blockedAddon)
+    if inSendLine and not IsSecret(blockedAddon) and (blockedAddon == addonName or blockedAddon == nil) then
+        sendBlocked = true
+        chatBlockedUntil = GetClockNow() + CHAT_BLOCK_SECONDS
+    end
+end)
+
+function NS.IsChatLocked()
+    if chatBlockedUntil > GetClockNow() then
+        return true, "blocked"
+    end
+    if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown) == "function" then
+        local ok, locked = pcall(function()
+            return C_ChatInfo.InChatMessagingLockdown() == true
+        end)
+        if ok and locked then
+            return true, "lockdown"
+        end
+    end
+    return false, nil
+end
+
+function NS.ClearChatBlock()
+    chatBlockedUntil = 0
+end
+
+function NS.SendLine(entry, channelOverride, contextOverride, isAuto)
+    if not entry or not entry.text or entry.text == "" then return false, false end
+    if NS.IsChatThrottled() then return false, false end
+
+    if not isAuto then
+        NS.ClearChatBlock()
+    end
+    local isLocked, lockReason = NS.IsChatLocked()
+    if isLocked and (isAuto or lockReason == "lockdown") then
+        return false, true
+    end
 
     local ch = entry.channel or "EMOTE"
     if type(channelOverride) == "string" and channelOverride ~= "" and channelOverride:upper() ~= "DEFAULT" then
@@ -346,20 +386,24 @@ function NS.SendLine(entry, channelOverride, contextOverride)
     end
 
     local msg = ReplacePlaceholders(entry.text, contextOverride)
-    if msg == "" then return false end
+    if msg == "" then return false, false end
 
     if ch == "PARTY" and (not IsInGroup or not IsInGroup()) then ch = "SAY" end
     if ch == "RAID" and (not IsInRaid or not IsInRaid()) then ch = "SAY" end
     if ch == "GUILD" and (not IsInGuild or not IsInGuild()) then ch = "SAY" end
 
     local sendChat = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-    if not sendChat then return false end
+    if not sendChat then return false, false end
 
+    sendBlocked = false
+    inSendLine = true
     local ok = pcall(sendChat, msg, ch)
-    if ok then
+    inSendLine = false
+    if ok and not sendBlocked then
         lastChatSendTime = GetClockNow()
+        return true, false
     end
-    return ok and true or false
+    return false, sendBlocked
 end
 
 -- Find an item by ID, "Folder/Group" path, or name (case-insensitive)

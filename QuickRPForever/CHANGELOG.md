@@ -2,6 +2,10 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.2.4] - 2026-12-28
+### Fixed
+- **Blocked Guild Auto-RP Replies**: QuickRP Forever now checks whether chat messaging is currently locked by the game client before sending automated guild replies. If the client still blocks an automated send, it is quietly skipped with a 30-second cooldown to prevent repeated `ADDON_ACTION_BLOCKED` errors during boss fights or locked instances. Manual sends from buttons or hotkeys remain unaffected whenever chat is not locked.
+
 ## [1.2.3] - 2026-12-22
 ### Fixed
 - **Night Farewell Replies**: Fixed an issue where saying `"Good night"` (or similar night farewells) in guild chat during evening hours could receive an evening or generic greeting instead of a night reply.
