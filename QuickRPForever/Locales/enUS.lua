@@ -486,4 +486,8 @@ NS.Locales.enUS = {
     GA_CLS_EVOKER_LOGON = "Soaring back into the skies right on time! Good %tod, %tf.",
     GA_CLS_EVOKER_LEVEL = "Your draconic essence ascends to new heights! Congratulations, %tf!",
     GA_CLS_EVOKER_GREET = "Warm skies and tailwinds to you this %tod, %tf!",
+    BINDING_HEADER_QUICKRPFOREVER = "QuickRP Forever",
+    BINDING_NAME_TOGGLE_QUICK = "Toggle Quick RP Window",
+    BINDING_NAME_TOGGLE_MAIN = "Toggle Main Editor Window",
+    BINDING_NAME_OPEN_SETTINGS = "Open QuickRP Settings",
 }

@@ -1,0 +1,11 @@
+<Bindings>
+    <Binding name="QUICKRPFOREVER_TOGGLE_QUICK" header="QUICKRPFOREVER" category="QuickRP Forever">
+        QuickRPForever_OnBinding("QUICK")
+    </Binding>
+    <Binding name="QUICKRPFOREVER_TOGGLE_MAIN" category="QuickRP Forever">
+        QuickRPForever_OnBinding("MAIN")
+    </Binding>
+    <Binding name="QUICKRPFOREVER_OPEN_SETTINGS" category="QuickRP Forever">
+        QuickRPForever_OnBinding("SETTINGS")
+    </Binding>
+</Bindings>

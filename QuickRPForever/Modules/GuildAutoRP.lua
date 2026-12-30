@@ -317,6 +317,7 @@ end
 
 local function RequestGuildRosterRefresh()
     if not IsInGuild or not IsInGuild() then return end
+    if NS.IsGuildRosterBlocked and NS.IsGuildRosterBlocked() then return end
     local now = (GetTime and GetTime()) or 0
     if (now - lastRosterRequestTime) < 10 then return end
     lastRosterRequestTime = now
@@ -473,8 +474,11 @@ end
 -- =========================================================================
 local playerCooldowns = {}
 local lastGlobalAutoTime = 0
-local pendingDispatch = false
+local replyQueue = {}
+local recentSystemLogons = {}
 local MIN_GLOBAL_COOLDOWN = 15
+local MAX_REPLY_QUEUE = 30
+local REPLY_TTL_SECONDS = 120
 
 local function CanRunGuildAuto()
     local ga = NS.GetGuildAutoSettings()
@@ -538,7 +542,6 @@ local function MarkCooldown(eventType, shortName)
 end
 
 local function ScheduleGuildAutoReply(eventType, rawTargetName, explicitLevel, todBucket)
-    if pendingDispatch then return end
     if not CanRunGuildAuto() then return end
 
     local shortName = CleanShortName(rawTargetName)
@@ -552,33 +555,44 @@ local function ScheduleGuildAutoReply(eventType, rawTargetName, explicitLevel, t
         return
     end
 
+    local key = shortName:lower()
+    for i = #replyQueue, 1, -1 do
+        local existing = replyQueue[i]
+        if existing.key == key then
+            if eventType == "JOIN" and existing.eventType == "LOGON" then
+                table.remove(replyQueue, i)
+            elseif existing.eventType == eventType then
+                return
+            end
+        end
+    end
+
+    if #replyQueue >= MAX_REPLY_QUEUE then
+        return
+    end
+
     local ga = NS.GetGuildAutoSettings()
     local chance = tonumber(ga.replyChance) or 100
     if chance < 100 and math.random(1, 100) > chance then
         return
     end
 
+    local now = (GetTime and GetTime()) or 0
     local baseDelay = tonumber(ga.delaySec) or 3
     local jitter = (math.random() * 1.4) - 0.5
     local finalDelay = math.max(1.0, baseDelay + jitter)
 
-    pendingDispatch = true
-    MarkCooldown(eventType, shortName)
+    table.insert(replyQueue, {
+        eventType = eventType,
+        key = key,
+        shortName = shortName,
+        rawTargetName = rawTargetName,
+        explicitLevel = explicitLevel,
+        todBucket = todBucket,
+        due = now + finalDelay,
+        expires = now + REPLY_TTL_SECONDS,
+    })
     RequestGuildRosterRefresh()
-
-    if C_Timer and C_Timer.After then
-        C_Timer.After(finalDelay, function()
-            pendingDispatch = false
-            if not CanRunGuildAuto() then return end
-            local chosenLine = ChooseGuildAutoLine(eventType, todBucket)
-            if not chosenLine or chosenLine == "" then return end
-            if NS.IsChatLocked and NS.IsChatLocked() then return end
-            local ctx = ResolveMemberContext(rawTargetName, explicitLevel, todBucket)
-            NS.SendLine({ text = chosenLine, channel = "GUILD" }, "GUILD", ctx, true)
-        end)
-    else
-        pendingDispatch = false
-    end
 end
 
 -- =========================================================================
@@ -775,14 +789,56 @@ local function EnsureGuildRosterPolling()
     if rosterTickerStarted then return end
     if C_Timer and C_Timer.NewTicker then
         rosterTickerStarted = true
-        C_Timer.NewTicker(30, function()
+        C_Timer.NewTicker(15, function()
             local ga = NS.GetGuildAutoSettings()
-            if ga.enabled and ga.onLevelUp and CanRunGuildAuto() then
+            if ga.enabled and (ga.onLevelUp or ga.onLogon) and CanRunGuildAuto() then
                 RequestGuildRosterRefresh()
             end
         end)
     end
 end
+
+local dispatchElapsed = 0
+autoFrame:SetScript("OnUpdate", function(_, elapsed)
+    dispatchElapsed = dispatchElapsed + elapsed
+    if dispatchElapsed < 0.5 then return end
+    dispatchElapsed = 0
+
+    if #replyQueue == 0 then return end
+    local now = (GetTime and GetTime()) or 0
+
+    if not CanRunGuildAuto() then
+        return
+    end
+    if NS.IsChatLocked and NS.IsChatLocked() then
+        return
+    end
+
+    for i = #replyQueue, 1, -1 do
+        local item = replyQueue[i]
+        if now >= item.expires then
+            table.remove(replyQueue, i)
+        elseif IsOnCooldown(item.eventType, item.shortName) then
+            table.remove(replyQueue, i)
+        end
+    end
+
+    for i = 1, #replyQueue do
+        local item = replyQueue[i]
+        if now >= item.due then
+            table.remove(replyQueue, i)
+            local chosenLine = ChooseGuildAutoLine(item.eventType, item.todBucket)
+            if chosenLine and chosenLine ~= "" then
+                local ctx = ResolveMemberContext(item.rawTargetName, item.explicitLevel, item.todBucket)
+                local sent = NS.SendLine({ text = chosenLine, channel = "GUILD" }, "GUILD", ctx, true)
+                if sent then
+                    MarkCooldown(item.eventType, item.shortName)
+                end
+            end
+            return
+        end
+    end
+end)
 
 autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, _, _, _, arg12)
     if event == "PLAYER_ENTERING_WORLD" then
@@ -799,6 +855,7 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
         local total = GetNumGuildMembers() or 0
         if total <= 0 then return end
 
+        local now = (GetTime and GetTime()) or 0
         local ga = NS.GetGuildAutoSettings()
         local isFirstScan = not rosterInitialized
 
@@ -811,8 +868,21 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
                 local safeRank = (not IsSecret(rank) and rank) or (prev and prev.rank)
                 local safeClass = (not IsSecret(classDisplayName) and classDisplayName) or (prev and prev.class)
                 local safeClassFile = (not IsSecret(classFileName) and classFileName) or (prev and prev.classFile)
-                local safeOnline = (not IsSecret(isOnline) and isOnline) and true or false
+                local safeOnline = (not IsSecret(isOnline) and (isOnline == true or isOnline == 1)) and true or false
                 local numLevel = (not IsSecret(level) and tonumber(level)) or 0
+
+                if not isFirstScan and prev and ga.enabled and ga.onLogon then
+                    if prev.online == false and safeOnline and not IsSelfPlayer(short, guid) then
+                        ScheduleGuildAutoReply("LOGON", short, nil, NS.GetTimeOfDayBucket())
+                    end
+                end
+
+                if recentSystemLogons[key] and safeOnline then
+                    if (now - recentSystemLogons[key]) < 30 and ga.enabled and ga.onLogon and not IsSelfPlayer(short, guid) then
+                        ScheduleGuildAutoReply("LOGON", short, nil, NS.GetTimeOfDayBucket())
+                    end
+                    recentSystemLogons[key] = nil
+                end
 
                 if not isFirstScan and prev and ga.enabled and ga.onLevelUp then
                     if safeOnline and prev.level and prev.level > 0 and numLevel > prev.level then
@@ -839,6 +909,12 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
                         online    = safeOnline,
                     }
                 end
+            end
+        end
+
+        for key, ts in pairs(recentSystemLogons) do
+            if (now - ts) >= 30 then
+                recentSystemLogons[key] = nil
             end
         end
 
@@ -871,7 +947,7 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
             end
             if not onlineName and friendOnlinePattern then
                 local m1, m2 = arg1:match(friendOnlinePattern)
-                onlineName = m2 or m1
+                onlineName = arg1:match("|Hplayer:([^:|]+)") or m2 or m1
             end
             if onlineName then
                 local short = CleanShortName(onlineName)
@@ -880,15 +956,8 @@ autoFrame:SetScript("OnEvent", function(_, event, arg1, arg2, _, _, _, _, _, _, 
                     if rosterCache[key] then
                         ScheduleGuildAutoReply("LOGON", short, nil, NS.GetTimeOfDayBucket())
                     else
-                        -- Verify against updated roster before greeting so non-guild friends don't trigger /g posts
+                        recentSystemLogons[key] = (GetTime and GetTime()) or 0
                         RequestGuildRosterRefresh()
-                        if C_Timer and C_Timer.After then
-                            C_Timer.After(1.0, function()
-                                if rosterCache[key] and CanRunGuildAuto() and NS.GetGuildAutoSettings().onLogon then
-                                    ScheduleGuildAutoReply("LOGON", short, nil, NS.GetTimeOfDayBucket())
-                                end
-                            end)
-                        end
                     end
                 end
             end

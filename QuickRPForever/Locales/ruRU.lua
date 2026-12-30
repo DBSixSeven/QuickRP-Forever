@@ -484,4 +484,8 @@ NS.Locales.ruRU = {
     CARD_CHAIN_STEP_NEXT = "|c%s[%s]|r  |cffffd100Шаг #%d.%d|r  |cff00ff00[СЛЕДУЮЩИЙ]|r",
     CARD_CHAIN_STEP = "|c%s[%s]|r  |cffaaaaaaШаг #%d.%d|r",
     CARD_CHAIN_LINE = "|c%s[%s]|r  |cff888888Шаг #%d.%d|r",
+    BINDING_HEADER_QUICKRPFOREVER = "QuickRP Forever",
+    BINDING_NAME_TOGGLE_QUICK = "Показать/скрыть окно быстрого RP",
+    BINDING_NAME_TOGGLE_MAIN = "Показать/скрыть главный редактор",
+    BINDING_NAME_OPEN_SETTINGS = "Открыть настройки QuickRP",
 }

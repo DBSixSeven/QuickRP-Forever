@@ -51,6 +51,31 @@ local function SafeCall(fn)
     end
 end
 
+---@param frame Frame|string|nil
+function NS.RegisterConsolePortFrame(frame)
+    if not frame then return false end
+    local cp = rawget(_G, "ConsolePort")
+    if type(cp) == "table" and type(cp.AddInterfaceCursorFrame) == "function" then
+        local ok, added = pcall(cp.AddInterfaceCursorFrame, cp, frame)
+        return ok and added == true
+    end
+    return false
+end
+
+local function RegisterConsolePortFrames()
+    local frameNames = {
+        "QuickRPForeverQuickWindow",
+        "QuickRPForeverMainWindow",
+        "QuickRPForeverImpExpWindow",
+        "QuickRPForeverTourPrompt",
+    }
+    for _, name in ipairs(frameNames) do
+        if _G[name] then
+            NS.RegisterConsolePortFrame(_G[name])
+        end
+    end
+end
+
 local function OnProfileUpdated()
     EnsureProfileDefaults()
     SafeCall(NS.UpdateMinimapVisibility)
@@ -161,7 +186,30 @@ eventFrame:SetScript("OnEvent", function(_, _, loadedAddon)
     SafeCall(NS.RefreshMainWindow)
     SafeCall(NS.ApplyDisplayMode)
     SafeCall(NS.UpdateAppearance)
+    SafeCall(RegisterConsolePortFrames)
 end)
+
+local function RefreshBindingLabels()
+    _G.BINDING_HEADER_QUICKRPFOREVER = L.BINDING_HEADER_QUICKRPFOREVER
+    _G.BINDING_NAME_QUICKRPFOREVER_TOGGLE_QUICK = L.BINDING_NAME_TOGGLE_QUICK
+    _G.BINDING_NAME_QUICKRPFOREVER_TOGGLE_MAIN = L.BINDING_NAME_TOGGLE_MAIN
+    _G.BINDING_NAME_QUICKRPFOREVER_OPEN_SETTINGS = L.BINDING_NAME_OPEN_SETTINGS
+end
+RefreshBindingLabels()
+if NS.RegisterLocaleRefresh then
+    NS.RegisterLocaleRefresh(RefreshBindingLabels)
+end
+
+---@param action string
+function _G.QuickRPForever_OnBinding(action)
+    if action == "QUICK" then
+        if NS.ToggleQuickWindow then NS.ToggleQuickWindow() end
+    elseif action == "MAIN" then
+        if NS.ToggleMainWindow then NS.ToggleMainWindow() end
+    elseif action == "SETTINGS" then
+        if NS.OpenSettings then NS.OpenSettings() end
+    end
+end
 
 SLASH_QUICKRPFOREVER1 = "/qrp"
 SLASH_QUICKRPFOREVER2 = "/rp"

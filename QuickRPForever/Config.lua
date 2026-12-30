@@ -325,28 +325,64 @@ function NS.FormatMessage(rawText, contextOverride)
     return ReplacePlaceholders(rawText, contextOverride)
 end
 
-local CHAT_BLOCK_SECONDS = 30
+local CHAT_PAUSE_SECONDS = 60
+local ROSTER_PAUSE_SECONDS = 60
 local chatBlockedUntil = 0
+local rosterBlockedUntil = 0
 local inSendLine = false
 local sendBlocked = false
 local blockTracker = CreateFrame("Frame")
 blockTracker:RegisterEvent("ADDON_ACTION_BLOCKED")
-blockTracker:SetScript("OnEvent", function(_, _, blockedAddon)
-    if inSendLine and not IsSecret(blockedAddon) and (blockedAddon == addonName or blockedAddon == nil) then
+blockTracker:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+blockTracker:SetScript("OnEvent", function(_, _, blockedAddon, blockedAction)
+    if IsSecret(blockedAddon) or (blockedAddon ~= addonName and blockedAddon ~= nil) then
+        return
+    end
+    local actionStr = (not IsSecret(blockedAction) and type(blockedAction) == "string") and blockedAction or ""
+    if actionStr:find("GuildRoster", 1, true) then
+        rosterBlockedUntil = GetClockNow() + ROSTER_PAUSE_SECONDS
+    end
+    if inSendLine or actionStr:find("SendChatMessage", 1, true) or actionStr:find("SendAddonMessage", 1, true) then
         sendBlocked = true
-        chatBlockedUntil = GetClockNow() + CHAT_BLOCK_SECONDS
+        chatBlockedUntil = GetClockNow() + CHAT_PAUSE_SECONDS
     end
 end)
+
+local function IsRestrictedFlagTrue(fn, ...)
+    if type(fn) ~= "function" then return false end
+    local ok, val = pcall(fn, ...)
+    return ok and not IsSecret(val) and val == true
+end
+
+function NS.IsGuildRosterBlocked()
+    return rosterBlockedUntil > GetClockNow()
+end
 
 function NS.IsChatLocked()
     if chatBlockedUntil > GetClockNow() then
         return true, "blocked"
     end
-    if C_ChatInfo and type(C_ChatInfo.InChatMessagingLockdown) == "function" then
-        local ok, locked = pcall(function()
-            return C_ChatInfo.InChatMessagingLockdown() == true
-        end)
-        if ok and locked then
+    if C_ChatInfo and IsRestrictedFlagTrue(C_ChatInfo.InChatMessagingLockdown) then
+        return true, "lockdown"
+    end
+    local restricted = C_RestrictedActions
+    if type(restricted) == "table" then
+        ---@type table<string, any>?
+        local types = Enum and Enum.AddOnRestrictionType
+        if type(types) == "table" and type(restricted.IsAddOnRestrictionActive) == "function" then
+            local chatType = types["Chat"]
+            local encounterType = types["Encounter"]
+            if chatType ~= nil and IsRestrictedFlagTrue(restricted.IsAddOnRestrictionActive, chatType) then
+                return true, "lockdown"
+            end
+            if encounterType ~= nil and IsRestrictedFlagTrue(restricted.IsAddOnRestrictionActive, encounterType) then
+                return true, "lockdown"
+            end
+        end
+        if IsRestrictedFlagTrue(restricted.IsInRestrictedInstance) then
+            return true, "lockdown"
+        end
+        if IsRestrictedFlagTrue(restricted.IsInRestrictedCombat) then
             return true, "lockdown"
         end
     end

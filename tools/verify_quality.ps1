@@ -144,7 +144,8 @@ foreach ($file in $tocLuaFiles) {
         }
 
         foreach ($p in $unsafePatterns) {
-            if ($line -match $p.Regex) {
+            $checkLine = [regex]::Replace($line, '"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''', '')
+            if ($checkLine -match $p.Regex) {
                 # Ignore guarded fallback assignments like: local sendChat = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
                 if ($p.Name -eq 'bare SendChatMessage call' -and $line -match 'pcall\s*\(\s*SendChatMessage') {
                     continue

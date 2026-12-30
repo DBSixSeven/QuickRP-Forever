@@ -484,4 +484,8 @@ NS.Locales.koKR = {
     CARD_CHAIN_STEP_NEXT = "|c%s[%s]|r  |cffffd100단계 #%d.%d|r  |cff00ff00[다음 단계]|r",
     CARD_CHAIN_STEP = "|c%s[%s]|r  |cffaaaaaa단계 #%d.%d|r",
     CARD_CHAIN_LINE = "|c%s[%s]|r  |cff888888단계 #%d.%d|r",
+    BINDING_HEADER_QUICKRPFOREVER = "QuickRP Forever",
+    BINDING_NAME_TOGGLE_QUICK = "빠른 RP 창 열기/닫기",
+    BINDING_NAME_TOGGLE_MAIN = "기본 편집기 창 열기/닫기",
+    BINDING_NAME_OPEN_SETTINGS = "QuickRP 설정 열기",
 }

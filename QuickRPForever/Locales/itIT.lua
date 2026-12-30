@@ -484,4 +484,8 @@ NS.Locales.itIT = {
     CARD_CHAIN_STEP_NEXT = "|c%s[%s]|r  |cffffd100Passo #%d.%d|r  |cff00ff00[PROSSIMO]|r",
     CARD_CHAIN_STEP = "|c%s[%s]|r  |cffaaaaaaPasso #%d.%d|r",
     CARD_CHAIN_LINE = "|c%s[%s]|r  |cff888888Passo #%d.%d|r",
+    BINDING_HEADER_QUICKRPFOREVER = "QuickRP Forever",
+    BINDING_NAME_TOGGLE_QUICK = "Mostra/nascondi finestra RP rapida",
+    BINDING_NAME_TOGGLE_MAIN = "Mostra/nascondi editor principale",
+    BINDING_NAME_OPEN_SETTINGS = "Apri impostazioni QuickRP",
 }

@@ -2,6 +2,15 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.3.0] - 2026-12-30
+### Added
+- **GamePad Support & Keybindings**: Added bindable actions under **Keybindings → QuickRP Forever** (`Toggle Quick RP Window`, `Toggle Main Editor Window`, `Open QuickRP Settings`, localized across all 11 client languages) usable with both keyboard and controller buttons. Added built-in D-pad / left-stick navigation in the **Quick RP Window** with a gold focus outline, auto-scrolling, `A` / `PAD1` to send or toggle folders, and `B` / `PAD2` to close.
+- **ConsolePort Cursor Integration**: Registers QuickRP Forever's windows with **ConsolePort** (`ConsolePort_Cursor`) when installed, automatically handing off controller navigation to ConsolePort's cursor with no conflicts.
+
+### Fixed
+- **Guild Auto-RP Logon Detection**: Guild Auto-RP now detects members logging on through guild roster updates (polled every 15 seconds) in addition to system chat messages, so login greetings trigger much more reliably.
+- **Guild Auto-RP Cooldown & Restrictions**: Cooldowns now start only after a guild message is actually sent (so a blocked or skipped reply no longer puts a member on a 30-minute cooldown). Added broader client chat/encounter restriction checks and 60-second pauses for blocked chat or roster requests.
+
 ## [1.2.4] - 2026-12-28
 ### Fixed
 - **Blocked Guild Auto-RP Replies**: QuickRP Forever now checks whether chat messaging is currently locked by the game client before sending automated guild replies. If the client still blocks an automated send, it is quietly skipped with a 30-second cooldown to prevent repeated `ADDON_ACTION_BLOCKED` errors during boss fights or locked instances. Manual sends from buttons or hotkeys remain unaffected whenever chat is not locked.

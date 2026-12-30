@@ -143,10 +143,144 @@ local activeChannels = {}
 local activeBtnList = {}
 local activeChList = {}
 local activeInfoList = {}
+local navItems = {}
+local focusedNavIndex = 0
 local CHAIN_PLAY_INFO = {
     icon = "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up",
     color = { r = 1.00, g = 0.82, b = 0.00, hex = "ffffd100" },
 }
+
+local focusRing = CreateFrame("Frame", nil, rpScrollChild)
+focusRing:SetFrameStrata("DIALOG")
+focusRing:EnableMouse(false)
+focusRing:Hide()
+
+local function MakeEdgeLine(parent)
+    local tex = parent:CreateTexture(nil, "OVERLAY")
+    tex:SetTexture("Interface\\Buttons\\WHITE8X8")
+    tex:SetVertexColor(1.0, 0.82, 0.0, 0.95)
+    return tex
+end
+
+local focusTop = MakeEdgeLine(focusRing)
+focusTop:SetHeight(2)
+focusTop:SetPoint("TOPLEFT", focusRing, "TOPLEFT", -1, 1)
+focusTop:SetPoint("TOPRIGHT", focusRing, "TOPRIGHT", 1, 1)
+
+local focusBottom = MakeEdgeLine(focusRing)
+focusBottom:SetHeight(2)
+focusBottom:SetPoint("BOTTOMLEFT", focusRing, "BOTTOMLEFT", -1, -1)
+focusBottom:SetPoint("BOTTOMRIGHT", focusRing, "BOTTOMRIGHT", 1, -1)
+
+local focusLeft = MakeEdgeLine(focusRing)
+focusLeft:SetWidth(2)
+focusLeft:SetPoint("TOPLEFT", focusRing, "TOPLEFT", -1, 1)
+focusLeft:SetPoint("BOTTOMLEFT", focusRing, "BOTTOMLEFT", -1, -1)
+
+local focusRight = MakeEdgeLine(focusRing)
+focusRight:SetWidth(2)
+focusRight:SetPoint("TOPRIGHT", focusRing, "TOPRIGHT", 1, 1)
+
+local function ClearGamePadFocus()
+    focusedNavIndex = 0
+    focusRing:Hide()
+end
+
+local function ScrollToNavWidget(widget)
+    if not widget or not rpScroll then return end
+    local scrollTop = rpScrollChild:GetTop()
+    local viewH = rpScroll:GetHeight() or 0
+    local wTop = widget:GetTop()
+    local wBottom = widget:GetBottom()
+    if not (scrollTop and wTop and wBottom and viewH > 0) then return end
+
+    local itemTop = scrollTop - wTop
+    local itemBottom = scrollTop - wBottom
+    local curScroll = rpScroll:GetVerticalScroll() or 0
+    local maxScroll = math.max(0, (rpScrollChild:GetHeight() or 0) - viewH)
+
+    if itemTop < curScroll then
+        rpScroll:SetVerticalScroll(math.max(0, itemTop - 4))
+    elseif itemBottom > (curScroll + viewH) then
+        rpScroll:SetVerticalScroll(math.min(maxScroll, itemBottom - viewH + 4))
+    end
+end
+
+local function SetGamePadFocus(idx)
+    local count = #navItems
+    if count == 0 then
+        ClearGamePadFocus()
+        return
+    end
+    if idx < 1 then idx = count end
+    if idx > count then idx = 1 end
+    focusedNavIndex = idx
+    local widget = navItems[idx]
+    if not widget or not widget:IsShown() then
+        ClearGamePadFocus()
+        return
+    end
+    focusRing:ClearAllPoints()
+    focusRing:SetAllPoints(widget)
+    focusRing:SetFrameLevel(widget:GetFrameLevel() + 10)
+    focusRing:Show()
+    ScrollToNavWidget(widget)
+end
+
+local function HandleGamePadButton(button)
+    if not rpWin:IsShown() then return false end
+    if button == "PAD2" then
+        NS.HideFloatingWindow()
+        return true
+    end
+    if #navItems == 0 then return false end
+    if button == "PADDUP" or button == "PADDLEFT" or button == "PADLSTICKUP" then
+        SetGamePadFocus((focusedNavIndex <= 0) and 1 or (focusedNavIndex - 1))
+        return true
+    elseif button == "PADDDOWN" or button == "PADDRIGHT" or button == "PADLSTICKDOWN" then
+        SetGamePadFocus((focusedNavIndex <= 0) and 1 or (focusedNavIndex + 1))
+        return true
+    elseif button == "PAD1" then
+        if focusedNavIndex > 0 and navItems[focusedNavIndex] then
+            local target = navItems[focusedNavIndex]
+            if target:IsShown() and target.Click then
+                target:Click()
+            end
+            return true
+        else
+            SetGamePadFocus(1)
+            return true
+        end
+    end
+    return false
+end
+
+rpWin:SetScript("OnHide", function()
+    ClearGamePadFocus()
+end)
+local function IsConsolePortCursorActive()
+    if C_AddOns and C_AddOns.IsAddOnLoaded then
+        local ok, loaded = pcall(C_AddOns.IsAddOnLoaded, "ConsolePort_Cursor")
+        if ok and loaded then return true end
+    end
+    return false
+end
+
+if rpWin.EnableGamePadButton then
+    rpWin:EnableGamePadButton(true)
+    rpWin:SetScript("OnGamePadButtonDown", function(self, button)
+        if IsConsolePortCursorActive() then
+            if not (InCombatLockdown and InCombatLockdown()) and self.SetPropagateKeyboardInput then
+                pcall(self.SetPropagateKeyboardInput, self, true)
+            end
+            return
+        end
+        local handled = HandleGamePadButton(button)
+        if not (InCombatLockdown and InCombatLockdown()) and self.SetPropagateKeyboardInput then
+            pcall(self.SetPropagateKeyboardInput, self, not handled)
+        end
+    end)
+end
 
 local function AcquireFolderHeader(idx)
     local btn = folderBtnPool[idx]
@@ -340,6 +474,7 @@ function NS.RefreshFloatingWindow()
     rpScrollChild:SetWidth(scrollW)
     local baseRowW = math.max(120, scrollW - 4)
 
+    wipe(navItems)
     local tree = NS.GetOrderedSidebarTree()
     local folderIdx = 0
     local cardIdx = 0
@@ -375,6 +510,7 @@ function NS.RefreshFloatingWindow()
             btn._item = item
             NS.SetFrameTooltip(btn, L.FOLDER_PREFIX .. item.name, L.QUICK_FOLDER_TIP)
             btn:Show()
+            table.insert(navItems, btn)
             y = y - (folderH + 5)
         else
             if prevDepth == 1 and depth == 0 then
@@ -513,6 +649,7 @@ function NS.RefreshFloatingWindow()
                     td.b = chInfo.color.b
                     td.mode = item.mode
                     cBtn:Show()
+                    table.insert(navItems, cBtn)
                 end
 
                 for i = #activeBtnList + 1, #card.buttons do
@@ -571,6 +708,16 @@ function NS.RefreshFloatingWindow()
         rpScroll:SetVerticalScroll(0)
     end
     if NS.ApplyFontToFrameTree then NS.ApplyFontToFrameTree(rpWin) end
+    if focusedNavIndex > 0 then
+        if focusedNavIndex > #navItems then
+            focusedNavIndex = #navItems
+        end
+        if focusedNavIndex >= 1 then
+            SetGamePadFocus(focusedNavIndex)
+        else
+            ClearGamePadFocus()
+        end
+    end
 end
 
 function NS.ShowFloatingWindow()

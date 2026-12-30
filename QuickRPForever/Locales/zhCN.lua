@@ -484,4 +484,8 @@ NS.Locales.zhCN = {
     CARD_CHAIN_STEP_NEXT = "|c%s[%s]|r  |cffffd100步骤 #%d.%d|r  |cff00ff00[下一步]|r",
     CARD_CHAIN_STEP = "|c%s[%s]|r  |cffaaaaaa步骤 #%d.%d|r",
     CARD_CHAIN_LINE = "|c%s[%s]|r  |cff888888步骤 #%d.%d|r",
+    BINDING_HEADER_QUICKRPFOREVER = "QuickRP Forever",
+    BINDING_NAME_TOGGLE_QUICK = "显示/隐藏快速 RP 窗口",
+    BINDING_NAME_TOGGLE_MAIN = "显示/隐藏主编辑窗口",
+    BINDING_NAME_OPEN_SETTINGS = "打开 QuickRP 设置",
 }

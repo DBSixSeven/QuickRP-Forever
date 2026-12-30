@@ -484,4 +484,8 @@ NS.Locales.deDE = {
     CARD_CHAIN_STEP_NEXT = "|c%s[%s]|r  |cffffd100Schritt #%d.%d|r  |cff00ff00[NAECHSTER]|r",
     CARD_CHAIN_STEP = "|c%s[%s]|r  |cffaaaaaaSchritt #%d.%d|r",
     CARD_CHAIN_LINE = "|c%s[%s]|r  |cff888888Schritt #%d.%d|r",
+    BINDING_HEADER_QUICKRPFOREVER = "QuickRP Forever",
+    BINDING_NAME_TOGGLE_QUICK = "Schnell-RP-Fenster umschalten",
+    BINDING_NAME_TOGGLE_MAIN = "Haupteditor-Fenster umschalten",
+    BINDING_NAME_OPEN_SETTINGS = "QuickRP-Einstellungen oeffnen",
 }
