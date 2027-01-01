@@ -508,36 +508,92 @@ local function CanRunGuildAuto()
     return true
 end
 
-local function IsOnCooldown(eventType, shortName)
-    local now = (GetTime and GetTime()) or 0
-    if (now - lastGlobalAutoTime) < MIN_GLOBAL_COOLDOWN then
+local function GetWallNow()
+    return (time and time()) or math.floor((GetTime and GetTime()) or 0)
+end
+
+local function GetCooldownKey(eventType, shortName, todBucket)
+    local lower = shortName:lower()
+    if eventType == "KEYWORD" and todBucket == "NIGHT" then
+        return "NIGHT:" .. lower
+    end
+    return eventType .. ":" .. lower
+end
+
+local function GetPersistedCooldownMap()
+    local ga = NS.GetGuildAutoSettings()
+    if type(ga.recentGreets) ~= "table" then
+        ga.recentGreets = {}
+    end
+    return ga.recentGreets
+end
+
+local function IsOnCooldown(eventType, shortName, todBucket)
+    local monoNow = (GetTime and GetTime()) or 0
+    if (monoNow - lastGlobalAutoTime) < MIN_GLOBAL_COOLDOWN then
         return true
     end
 
-    local key = eventType .. ":" .. (shortName:lower())
-    local lastTime = playerCooldowns[key]
-    if not lastTime then return false end
-
+    local key = GetCooldownKey(eventType, shortName, todBucket)
     local ga = NS.GetGuildAutoSettings()
     local cdSec
+    local lastTime
     if eventType == "LEVELUP" then
         cdSec = 120
+        lastTime = playerCooldowns[key]
+        if not lastTime then return false end
+        return (monoNow - lastTime) < cdSec
     elseif eventType == "JOIN" then
         cdSec = 300
+        lastTime = playerCooldowns[key]
+        if not lastTime then return false end
+        return (monoNow - lastTime) < cdSec
     else
         cdSec = math.max(60, (tonumber(ga.playerCooldownMin) or 30) * 60)
+        local persisted = GetPersistedCooldownMap()
+        local wallNow = GetWallNow()
+        lastTime = persisted[key] or playerCooldowns[key]
+        if not lastTime then return false end
+        local elapsed = wallNow - lastTime
+        if elapsed < 0 or elapsed >= cdSec then
+            persisted[key] = nil
+            playerCooldowns[key] = nil
+            return false
+        end
+        return true
     end
-
-    return (now - lastTime) < cdSec
 end
 
-local function MarkCooldown(eventType, shortName)
-    local now = (GetTime and GetTime()) or 0
-    lastGlobalAutoTime = now
-    local key = eventType .. ":" .. (shortName:lower())
-    playerCooldowns[key] = now
+local function MarkCooldown(eventType, shortName, todBucket)
+    local monoNow = (GetTime and GetTime()) or 0
+    lastGlobalAutoTime = monoNow
+
+    local key = GetCooldownKey(eventType, shortName, todBucket)
+    if eventType == "LEVELUP" or eventType == "JOIN" then
+        playerCooldowns[key] = monoNow
+        return
+    end
+
+    local wallNow = GetWallNow()
+    local persisted = GetPersistedCooldownMap()
+    local ga = NS.GetGuildAutoSettings()
+    local maxKeep = math.max(300, (tonumber(ga.playerCooldownMin) or 30) * 60)
+    for k, ts in pairs(persisted) do
+        if type(ts) ~= "number" or (wallNow - ts) < 0 or (wallNow - ts) >= maxKeep then
+            persisted[k] = nil
+        end
+    end
+
+    persisted[key] = wallNow
+    playerCooldowns[key] = wallNow
+
+    local lower = shortName:lower()
     if eventType == "LOGON" then
-        playerCooldowns["KEYWORD:" .. (shortName:lower())] = now
+        persisted["KEYWORD:" .. lower] = wallNow
+        playerCooldowns["KEYWORD:" .. lower] = wallNow
+    elseif eventType == "KEYWORD" and todBucket ~= "NIGHT" then
+        persisted["LOGON:" .. lower] = wallNow
+        playerCooldowns["LOGON:" .. lower] = wallNow
     end
 end
 
@@ -551,17 +607,23 @@ local function ScheduleGuildAutoReply(eventType, rawTargetName, explicitLevel, t
         return
     end
 
-    if IsOnCooldown(eventType, shortName) then
+    if IsOnCooldown(eventType, shortName, todBucket) then
         return
     end
 
     local key = shortName:lower()
+    local isNightKeyword = (eventType == "KEYWORD" and todBucket == "NIGHT")
     for i = #replyQueue, 1, -1 do
         local existing = replyQueue[i]
         if existing.key == key then
+            local existingIsNight = (existing.eventType == "KEYWORD" and existing.todBucket == "NIGHT")
             if eventType == "JOIN" and existing.eventType == "LOGON" then
                 table.remove(replyQueue, i)
-            elseif existing.eventType == eventType then
+            elseif existing.eventType == eventType and existingIsNight == isNightKeyword then
+                return
+            elseif (eventType == "LOGON" and existing.eventType == "KEYWORD" and not existingIsNight)
+                or (eventType == "KEYWORD" and not isNightKeyword and existing.eventType == "LOGON")
+            then
                 return
             end
         end
@@ -818,7 +880,7 @@ autoFrame:SetScript("OnUpdate", function(_, elapsed)
         local item = replyQueue[i]
         if now >= item.expires then
             table.remove(replyQueue, i)
-        elseif IsOnCooldown(item.eventType, item.shortName) then
+        elseif IsOnCooldown(item.eventType, item.shortName, item.todBucket) then
             table.remove(replyQueue, i)
         end
     end
@@ -832,7 +894,7 @@ autoFrame:SetScript("OnUpdate", function(_, elapsed)
                 local ctx = ResolveMemberContext(item.rawTargetName, item.explicitLevel, item.todBucket)
                 local sent = NS.SendLine({ text = chosenLine, channel = "GUILD" }, "GUILD", ctx, true)
                 if sent then
-                    MarkCooldown(item.eventType, item.shortName)
+                    MarkCooldown(item.eventType, item.shortName, item.todBucket)
                 end
             end
             return

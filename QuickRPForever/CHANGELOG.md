@@ -2,6 +2,10 @@
 
 All notable changes to **QuickRP Forever** are documented in this file.
 
+## [1.3.1] - 2027-01-01
+### Fixed
+- **Duplicate Guild Auto-RP Greetings**: Guild Auto-RP per-player cooldowns for login and greeting-keyword replies now persist across `/reload` and relogs, and properly block each other inside the cooldown window (while still allowing separate `"good night"` farewells). This prevents automatically greeting guildmates again when they say `"Hello"` in guild chat right after you already greeted them.
+
 ## [1.3.0] - 2026-12-30
 ### Added
 - **GamePad Support & Keybindings**: Added bindable actions under **Keybindings → QuickRP Forever** (`Toggle Quick RP Window`, `Toggle Main Editor Window`, `Open QuickRP Settings`, localized across all 11 client languages) usable with both keyboard and controller buttons. Added built-in D-pad / left-stick navigation in the **Quick RP Window** with a gold focus outline, auto-scrolling, `A` / `PAD1` to send or toggle folders, and `B` / `PAD2` to close.
